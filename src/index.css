@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 /* Gilroy (Radomir Tinkov), served from cdnfonts. One family mapped onto its weights. */
 @font-face {
@@ -154,7 +154,8 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Gilroy', system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'cv11', 'tnum';
   }
 
   /* Premium scrollbar */
@@ -256,5 +257,13 @@
   /* Subtle inner glow on cards */
   .inner-glow {
     box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.04);
+  }
+}
+
+/* Gilroy for display text, Inter for reading and numbers. */
+@layer base {
+  h1, h2, h3, .font-display {
+    font-family: 'Gilroy', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.01em;
   }
 }

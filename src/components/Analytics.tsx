@@ -26,29 +26,47 @@ export function Analytics() {
   const activeStaff = staff.filter(s => s.status === 'active').length;
   const formatCurrency = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 }).format(n);
 
-  const chartData = [
-    { month: "Jul", occupancy: 78, revenue: 980000, patients: 85, admissions: 32 },
-    { month: "Aug", occupancy: 82, revenue: 1100000, patients: 92, admissions: 38 },
-    { month: "Sep", occupancy: 85, revenue: 1250000, patients: 88, admissions: 35 },
-    { month: "Oct", occupancy: 88, revenue: 1350000, patients: 95, admissions: 41 },
-    { month: "Nov", occupancy: 90, revenue: 1450000, patients: 102, admissions: 44 },
-    { month: "Dec", occupancy: occupancyRate, revenue: totalRevenue, patients: activePatients, admissions: 38 },
-  ];
+  // Last six months, computed from real admissions, discharges and bills.
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() - (5 - i));
+    return { key: d.toISOString().slice(0, 7), month: d.toLocaleString('en-US', { month: 'short' }) };
+  });
+  const chartData = months.map(({ key, month }) => ({
+    month,
+    admissions: patients.filter(p => p.admissionDate?.startsWith(key)).length,
+    discharges: patients.filter(p => p.dischargeDate?.startsWith(key)).length,
+    revenue: bills.filter(b => b.dueDate?.startsWith(key)).reduce((sum, b) => sum + b.amount, 0),
+  }));
 
-  const deptData = [
-    { name: "Emergency", value: 92, fill: "hsl(45, 93%, 58%)" },
-    { name: "ICU", value: 88, fill: "hsl(160, 60%, 45%)" },
-    { name: "Surgery", value: 95, fill: "hsl(200, 70%, 55%)" },
-    { name: "Cardiology", value: 85, fill: "hsl(280, 60%, 55%)" },
-    { name: "Pediatrics", value: 90, fill: "hsl(0, 55%, 50%)" },
-    { name: "Oncology", value: 82, fill: "hsl(35, 70%, 50%)" },
-  ];
+  // Occupancy by ward, from the real bed list.
+  const deptData = Object.values(
+    beds.reduce<Record<string, { name: string; total: number; occupied: number }>>((acc, b) => {
+      const w = (acc[b.ward] ??= { name: b.ward, total: 0, occupied: 0 });
+      w.total += 1;
+      if (b.status === 'occupied') w.occupied += 1;
+      return acc;
+    }, {})
+  ).map(w => ({ name: w.name, value: w.total ? Math.round((w.occupied / w.total) * 100) : 0 }));
 
+  // Muted, ordered by severity: one hue family plus red only for Critical.
   const conditionData = [
-    { name: "Critical", value: patients.filter(p => p.condition === 'Critical' && p.status === 'active').length, fill: "hsl(0, 55%, 50%)" },
-    { name: "Stable", value: patients.filter(p => p.condition === 'Stable' && p.status === 'active').length, fill: "hsl(45, 93%, 58%)" },
-    { name: "Good", value: patients.filter(p => p.condition === 'Good' && p.status === 'active').length, fill: "hsl(160, 60%, 45%)" },
-    { name: "Fair", value: patients.filter(p => p.condition === 'Fair' && p.status === 'active').length, fill: "hsl(200, 70%, 55%)" },
+    { name: "Critical", value: patients.filter(p => p.condition === 'Critical' && p.status === 'active').length, fill: "hsl(0, 50%, 52%)" },
+    { name: "Fair", value: patients.filter(p => p.condition === 'Fair' && p.status === 'active').length, fill: "hsl(40, 70%, 52%)" },
+    { name: "Stable", value: patients.filter(p => p.condition === 'Stable' && p.status === 'active').length, fill: "hsl(40, 30%, 70%)" },
+    { name: "Good", value: patients.filter(p => p.condition === 'Good' && p.status === 'active').length, fill: "hsl(225, 8%, 45%)" },
+  ];
+
+  const discharged = patients.filter(p => p.status === 'discharged' && p.admissionDate && p.dischargeDate);
+  const avgStay = discharged.length
+    ? (discharged.reduce((sum, p) => sum + (new Date(p.dischargeDate!).getTime() - new Date(p.admissionDate).getTime()) / 86400000, 0) / discharged.length).toFixed(1) + ' days'
+    : '—';
+  const clinicalMetrics = [
+    { label: "Critical Patients", value: patients.filter(p => p.condition === 'Critical' && p.status === 'active').length.toString() },
+    { label: "Discharged", value: patients.filter(p => p.status === 'discharged').length.toString() },
+    { label: "Average Length of Stay", value: avgStay },
+    { label: "Active Medications", value: medications.filter(m => m.status === 'active').length.toString() },
   ];
 
   const handleExport = () => {
@@ -66,10 +84,10 @@ export function Analytics() {
   };
 
   const kpis = [
-    { label: "Bed Occupancy", value: `${occupancyRate}%`, trend: 5.2, icon: Bed, color: "from-[hsl(45,93%,58%)] to-[hsl(38,80%,48%)]" },
-    { label: "Active Patients", value: activePatients.toString(), trend: 3.1, icon: Users, color: "from-[hsl(160,60%,45%)] to-[hsl(170,55%,40%)]" },
-    { label: "Revenue", value: formatCurrency(totalRevenue), trend: 12.5, icon: DollarSign, color: "from-[hsl(200,70%,55%)] to-[hsl(210,65%,50%)]" },
-    { label: "Active Staff", value: activeStaff.toString(), trend: 1.8, icon: Activity, color: "from-[hsl(280,60%,55%)] to-[hsl(290,55%,50%)]" },
+    { label: "Bed Occupancy", value: `${occupancyRate}%`, icon: Bed },
+    { label: "Active Patients", value: activePatients.toString(), icon: Users },
+    { label: "Revenue", value: formatCurrency(totalRevenue), icon: DollarSign },
+    { label: "Active Staff", value: activeStaff.toString(), icon: Activity },
   ];
 
   return (
@@ -88,22 +106,15 @@ export function Analytics() {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {kpis.map((kpi, i) => (
-          <Card key={i} className="group relative overflow-hidden">
-            <div className={`absolute inset-0 bg-gradient-to-br ${kpi.color} opacity-[0.04] group-hover:opacity-[0.08] transition-opacity duration-500`} />
-            <CardContent className="p-5 relative">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-muted-foreground">{kpi.label}</p>
-                  <p className="text-2xl font-bold mt-1 animate-count-up">{kpi.value}</p>
-                  <div className="flex items-center gap-1 mt-1">
-                    <TrendingUp className="w-3 h-3 text-primary" />
-                    <span className="text-xs text-primary">{kpi.trend}%</span>
-                  </div>
-                </div>
-                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${kpi.color} flex items-center justify-center shadow-lg`}>
-                  <kpi.icon className="w-5 h-5 text-white" />
+          <Card key={i}>
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <kpi.icon className="w-4 h-4 text-primary" />
                 </div>
               </div>
+              <p className="text-3xl font-bold tracking-tight animate-count-up">{kpi.value}</p>
             </CardContent>
           </Card>
         ))}
@@ -120,7 +131,7 @@ export function Analytics() {
         <TabsContent value="overview" className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-base">Occupancy & Admission Trends</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-base">Admissions & Discharges</CardTitle></CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={280}>
                   <AreaChart data={chartData}>
@@ -129,17 +140,17 @@ export function Analytics() {
                         <stop offset="5%" stopColor="hsl(45, 93%, 58%)" stopOpacity={0.3}/>
                         <stop offset="95%" stopColor="hsl(45, 93%, 58%)" stopOpacity={0}/>
                       </linearGradient>
-                      <linearGradient id="blueGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="hsl(200, 70%, 55%)" stopOpacity={0.3}/>
-                        <stop offset="95%" stopColor="hsl(200, 70%, 55%)" stopOpacity={0}/>
+                      <linearGradient id="greyGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="hsl(225, 8%, 60%)" stopOpacity={0.2}/>
+                        <stop offset="95%" stopColor="hsl(225, 8%, 60%)" stopOpacity={0}/>
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(225, 10%, 16%)" />
                     <XAxis dataKey="month" stroke="hsl(225, 8%, 50%)" fontSize={11} />
                     <YAxis stroke="hsl(225, 8%, 50%)" fontSize={11} />
                     <Tooltip contentStyle={{ backgroundColor: 'hsl(225, 12%, 10%)', border: '1px solid hsl(225, 10%, 16%)', borderRadius: '12px', fontSize: '12px' }} />
-                    <Area type="monotone" dataKey="occupancy" stroke="hsl(45, 93%, 58%)" fill="url(#goldGrad)" strokeWidth={2} name="Occupancy %" />
-                    <Area type="monotone" dataKey="admissions" stroke="hsl(200, 70%, 55%)" fill="url(#blueGrad)" strokeWidth={2} name="Admissions" />
+                    <Area type="monotone" dataKey="admissions" stroke="hsl(45, 93%, 58%)" fill="url(#goldGrad)" strokeWidth={2} name="Admissions" />
+                    <Area type="monotone" dataKey="discharges" stroke="hsl(225, 8%, 60%)" fill="url(#greyGrad)" strokeWidth={2} name="Discharges" />
                   </AreaChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -235,14 +246,9 @@ export function Analytics() {
             <CardHeader className="pb-3"><CardTitle className="text-base">Clinical Quality</CardTitle></CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                {[
-                  { label: "Safety Score", value: "98.5%", color: "text-primary" },
-                  { label: "Readmission Rate", value: "2.1%", color: "text-primary" },
-                  { label: "Med Accuracy", value: "99.2%", color: "text-primary" },
-                  { label: "Patient Satisfaction", value: "4.7/5", color: "text-primary" },
-                ].map((m, i) => (
+                {clinicalMetrics.map((m, i) => (
                   <div key={i} className="text-center p-4 rounded-xl bg-secondary/20 border border-border/30">
-                    <p className={`text-2xl font-bold ${m.color}`}>{m.value}</p>
+                    <p className="text-2xl font-bold">{m.value}</p>
                     <p className="text-xs text-muted-foreground mt-1">{m.label}</p>
                   </div>
                 ))}

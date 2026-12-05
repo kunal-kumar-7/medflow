@@ -22,38 +22,42 @@ import {
 } from "lucide-react";
 
 export function Dashboard() {
-  const { getAnalytics, beds, alerts: alertsData, markAllAlertsAsRead } = useHospitalData();
+  const { getAnalytics, beds, patients, alerts: alertsData } = useHospitalData();
   const analytics = getAnalytics();
   const [isAlertsModalOpen, setIsAlertsModalOpen] = useState(false);
 
+  const activePatients = patients.filter(p => p.status === 'active').length;
+  const freeBeds = beds.filter(b => b.status === 'available').length;
   const stats = [
-    { title: "Total Patients", value: analytics.totalPatients.toString(), change: "+12%", icon: User, accent: "from-[hsl(48,96%,53%)] to-[hsl(42,90%,45%)]" },
-    { title: "Bed Occupancy", value: `${Math.round(analytics.occupancyRate)}%`, change: "+5%", icon: Bed, accent: "from-[hsl(160,60%,45%)] to-[hsl(170,55%,40%)]" },
-    { title: "Appointments", value: analytics.todayAppointments.toString(), change: "+8%", icon: Calendar, accent: "from-[hsl(200,70%,55%)] to-[hsl(210,65%,50%)]" },
-    { title: "Active Staff", value: analytics.activeStaff.toString(), change: "+2%", icon: Users, accent: "from-[hsl(280,60%,55%)] to-[hsl(290,55%,50%)]" }
+    { title: "Active Patients", value: activePatients.toString(), detail: `${patients.length} on record`, icon: User },
+    { title: "Bed Occupancy", value: `${Math.round(analytics.occupancyRate)}%`, detail: `${freeBeds} of ${beds.length} beds free`, icon: Bed },
+    { title: "Appointments Today", value: analytics.todayAppointments.toString(), detail: "Scheduled for today", icon: Calendar },
+    { title: "Active Staff", value: analytics.activeStaff.toString(), detail: "On the roster", icon: Users },
   ];
 
-  const bedStatus = [
-    { ward: "ICU", total: 20, occupied: 18, available: 2, maintenance: 0 },
-    { ward: "General Ward A", total: 40, occupied: 35, available: 4, maintenance: 1 },
-    { ward: "General Ward B", total: 40, occupied: 32, available: 7, maintenance: 1 },
-    { ward: "Emergency", total: 15, occupied: 12, available: 3, maintenance: 0 },
-    { ward: "Pediatrics", total: 25, occupied: 20, available: 4, maintenance: 1 }
-  ];
+  // Bed occupancy per ward, from the real bed list.
+  const bedStatus = Object.values(
+    beds.reduce<Record<string, { ward: string; total: number; occupied: number; available: number; maintenance: number }>>((acc, bed) => {
+      const w = (acc[bed.ward] ??= { ward: bed.ward, total: 0, occupied: 0, available: 0, maintenance: 0 });
+      w.total += 1;
+      if (bed.status === 'occupied') w.occupied += 1;
+      else if (bed.status === 'available') w.available += 1;
+      else w.maintenance += 1;
+      return acc;
+    }, {})
+  ).sort((a, b) => b.total - a.total).slice(0, 6);
 
-  const recentActivities = [
-    { id: 1, action: "Patient admitted", patient: "John Doe", time: "10 min ago", type: "admission" },
-    { id: 2, action: "Lab results ready", patient: "Jane Smith", time: "15 min ago", type: "lab" },
-    { id: 3, action: "Patient discharged", patient: "Mike Johnson", time: "20 min ago", type: "discharge" },
-    { id: 4, action: "Emergency admission", patient: "Sarah Wilson", time: "25 min ago", type: "emergency" },
-    { id: 5, action: "Surgery scheduled", patient: "Robert Brown", time: "30 min ago", type: "surgery" }
-  ];
+  // Latest admissions and discharges, from the real patient list.
+  const recentActivities = patients
+    .flatMap(p => [
+      p.admissionDate ? { id: `${p.id}-a`, action: "Patient admitted", patient: p.name, date: p.admissionDate, type: "admission" as const } : null,
+      p.dischargeDate ? { id: `${p.id}-d`, action: "Patient discharged", patient: p.name, date: p.dischargeDate, type: "discharge" as const } : null,
+    ])
+    .filter((a): a is NonNullable<typeof a> => a !== null)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 5);
 
-  const alerts = [
-    { id: 1, message: "ICU bed shortage - 90% occupied", type: "warning", priority: "high" },
-    { id: 2, message: "Lab equipment maintenance due", type: "info", priority: "medium" },
-    { id: 3, message: "Staff schedule conflict in Ward B", type: "warning", priority: "medium" }
-  ];
+  const alerts = alertsData.filter(a => !a.isRead).slice(0, 3);
 
   return (
     <div className="space-y-6">
@@ -88,20 +92,16 @@ export function Dashboard() {
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat, index) => (
-          <Card key={index} className="group relative overflow-hidden">
-            <div className={`absolute inset-0 bg-gradient-to-br ${stat.accent} opacity-[0.04] group-hover:opacity-[0.08] transition-opacity duration-500`} />
-            <CardContent className="p-5 relative">
-              <div className="flex items-center justify-between mb-3">
-                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${stat.accent} flex items-center justify-center shadow-lg`}>
-                  <stat.icon className="w-5 h-5 text-white" />
-                </div>
-                <div className="flex items-center gap-1 text-xs text-success">
-                  <ArrowUpRight className="w-3 h-3" />
-                  {stat.change}
+          <Card key={index}>
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-xs font-medium text-muted-foreground">{stat.title}</p>
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <stat.icon className="w-4 h-4 text-primary" />
                 </div>
               </div>
-              <div className="text-2xl font-bold tracking-tight animate-count-up">{stat.value}</div>
-              <p className="text-xs text-muted-foreground mt-0.5">{stat.title}</p>
+              <div className="text-3xl font-bold tracking-tight animate-count-up">{stat.value}</div>
+              <p className="text-xs text-muted-foreground mt-1">{stat.detail}</p>
             </CardContent>
           </Card>
         ))}
@@ -121,6 +121,9 @@ export function Dashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
+            {bedStatus.length === 0 && (
+              <p className="text-sm text-muted-foreground py-6 text-center">No beds yet. Add beds to see live occupancy here.</p>
+            )}
             {bedStatus.map((ward, index) => (
               <div key={index} className="space-y-1.5 p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors">
                 <div className="flex justify-between items-center">
@@ -160,14 +163,18 @@ export function Dashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
+            {alerts.length === 0 && (
+              <p className="text-sm text-muted-foreground py-6 text-center">No unread alerts.</p>
+            )}
             {alerts.map((alert) => (
               <div key={alert.id} className="p-3 rounded-lg border border-border/30 hover:border-primary/20 transition-colors bg-secondary/20">
                 <div className="flex items-start gap-2.5">
                   <div className={`w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0 ${
-                    alert.type === 'warning' ? 'bg-warning' : 'bg-primary'
+                    alert.type === 'critical' ? 'bg-destructive' : alert.type === 'warning' ? 'bg-warning' : 'bg-muted-foreground'
                   }`} />
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium leading-relaxed">{alert.message}</p>
+                    <p className="text-xs font-medium leading-relaxed">{alert.title}</p>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">{alert.message}</p>
                     <Badge variant="outline" className="mt-1.5 text-[10px] px-1.5 py-0 h-4">
                       {alert.priority}
                     </Badge>
@@ -175,7 +182,7 @@ export function Dashboard() {
                 </div>
               </div>
             ))}
-            <Button variant="outline" className="w-full text-xs mt-2" size="sm">
+            <Button variant="outline" className="w-full text-xs mt-2" size="sm" onClick={() => setIsAlertsModalOpen(true)}>
               View All Alerts
             </Button>
           </CardContent>
@@ -192,26 +199,19 @@ export function Dashboard() {
         </CardHeader>
         <CardContent>
           <div className="space-y-1">
+            {recentActivities.length === 0 && (
+              <p className="text-sm text-muted-foreground py-6 text-center">No activity yet. Admitted and discharged patients will appear here.</p>
+            )}
             {recentActivities.map((activity) => (
               <div key={activity.id} className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-secondary/30 transition-colors group">
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                  activity.type === 'admission' ? 'bg-primary/10 text-primary' :
-                  activity.type === 'discharge' ? 'bg-success/10 text-success' :
-                  activity.type === 'emergency' ? 'bg-destructive/10 text-destructive' :
-                  activity.type === 'lab' ? 'bg-accent/20 text-accent' :
-                  'bg-muted text-muted-foreground'
-                }`}>
-                  {activity.type === 'admission' && <User className="w-3.5 h-3.5" />}
-                  {activity.type === 'discharge' && <CheckCircle className="w-3.5 h-3.5" />}
-                  {activity.type === 'emergency' && <Heart className="w-3.5 h-3.5" />}
-                  {activity.type === 'lab' && <Activity className="w-3.5 h-3.5" />}
-                  {activity.type === 'surgery' && <Calendar className="w-3.5 h-3.5" />}
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-secondary/60 text-muted-foreground">
+                  {activity.type === 'admission' ? <User className="w-3.5 h-3.5" /> : <CheckCircle className="w-3.5 h-3.5" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm">{activity.action}</p>
                   <p className="text-xs text-muted-foreground">{activity.patient}</p>
                 </div>
-                <span className="text-[10px] text-muted-foreground font-mono">{activity.time}</span>
+                <span className="text-[10px] text-muted-foreground font-mono">{activity.date}</span>
               </div>
             ))}
           </div>

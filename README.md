@@ -2,6 +2,8 @@
 
 MedFlow is a web app for running the day-to-day of a hospital ward: patients, beds, appointments, admissions, lab/imaging/pharmacy orders, nursing vitals, medications, billing, staff schedules, analytics, compliance and alerts, in one real-time workspace.
 
+**Live demo: https://medflow-dusky.vercel.app**
+
 **Try it:** open the live site, click **Continue as Visitor** to explore with generated sample data (nothing is saved), or create an account to work with real data stored in the database.
 
 ## Features

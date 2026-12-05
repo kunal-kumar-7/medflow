@@ -1,4 +1,5 @@
 import { motion, useMotionValue, useTransform, useScroll } from "framer-motion";
+import { BrandMark } from "@/components/BrandMark";
 import { ArrowRight, Play, Activity, Shield, Users, Zap, ChevronDown, LayoutDashboard, HeartPulse, BedDouble } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRef, useMemo } from "react";
@@ -137,9 +138,7 @@ export const LandingHero = ({ onRequestDemo }: LandingHeroProps) => {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${accentColor}, ${accentColor}cc)` }}>
-              <Activity className="w-4 h-4 text-primary-foreground" />
-            </div>
+            <BrandMark className="w-7 h-7" />
             <span className="text-lg font-bold tracking-tight">MedFlow</span>
           </div>
           <div className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">

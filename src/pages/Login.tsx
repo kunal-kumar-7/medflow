@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BrandMark } from "@/components/BrandMark";
 import { useAuth, AppRole } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -97,12 +98,7 @@ export default function Login() {
       <div className="w-full max-w-md relative z-10">
         {/* Logo — theme-aware */}
         <div className="flex items-center justify-center gap-3 mb-10">
-          <div
-            className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-glow rotate-3 hover:rotate-0 transition-transform duration-500"
-            style={{ background: `linear-gradient(135deg, ${accentColor}, ${accentColor}cc)` }}
-          >
-            <Zap className="w-7 h-7 text-primary-foreground" />
-          </div>
+          <BrandMark className="w-14 h-14 drop-shadow-[0_8px_24px_rgba(245,192,46,0.25)]" />
           <div>
             <h1 className="text-3xl font-bold text-gradient-gold tracking-tight">MedFlow</h1>
             <p className="text-xs text-muted-foreground tracking-[0.2em] uppercase font-medium">Hospital Management</p>

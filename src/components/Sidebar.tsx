@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrandMark } from "@/components/BrandMark";
 import { NavLink, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -69,9 +70,7 @@ export function Sidebar() {
         <div className="flex items-center justify-between">
           {!isCollapsed && (
             <div className="flex items-center gap-2.5 animate-fade-in">
-              <div className="w-8 h-8 rounded-xl flex items-center justify-center shadow-glow" style={{ background: `linear-gradient(135deg, ${accentColor}, ${accentColor}cc)` }}>
-                <Zap className="w-4 h-4 text-primary-foreground" />
-              </div>
+              <BrandMark className="w-8 h-8" />
               <div>
                 <h1 className="font-bold text-sm text-gradient-gold">MedFlow</h1>
                 <p className="text-[10px] text-muted-foreground font-medium tracking-wider uppercase">{roleLabel}</p>
@@ -79,9 +78,7 @@ export function Sidebar() {
             </div>
           )}
           {isCollapsed && (
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center shadow-glow mx-auto" style={{ background: `linear-gradient(135deg, ${accentColor}, ${accentColor}cc)` }}>
-              <Zap className="w-4 h-4 text-primary-foreground" />
-            </div>
+            <BrandMark className="w-8 h-8 mx-auto" />
           )}
         </div>
       </div>

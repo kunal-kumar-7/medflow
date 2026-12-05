@@ -65,7 +65,6 @@ export function Dashboard() {
       <div className="flex justify-between items-start">
         <div>
           <h1 className="text-2xl font-bold text-gradient-gold flex items-center gap-2">
-            <Zap className="w-6 h-6 text-primary" />
             Hospital Dashboard
           </h1>
           <p className="text-muted-foreground text-sm mt-1">

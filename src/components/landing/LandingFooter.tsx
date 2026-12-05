@@ -1,4 +1,5 @@
 import { Activity, ArrowRight } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 
@@ -63,11 +64,11 @@ export const LandingFooter = ({ onRequestDemo }: LandingFooterProps) => (
       </div>
       <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-8 border-t border-border/20">
         <div className="flex items-center gap-2">
-          <Activity className="w-4 h-4 text-primary" />
+          <BrandMark className="w-5 h-5" />
           <span className="text-sm font-semibold">MedFlow</span>
         </div>
         <p className="text-xs text-muted-foreground">
-          © {new Date().getFullYear()} MedFlow Health Technologies, Inc. All rights reserved.
+          © {new Date().getFullYear()} MedFlow · An open-source student project
         </p>
       </div>
     </div>

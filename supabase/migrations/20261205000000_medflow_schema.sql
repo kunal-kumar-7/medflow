@@ -465,3 +465,12 @@ SELECT w.prefix || '-' || lpad(n::text, 2, '0'), w.ward, w.floor, 'available'
 FROM (VALUES ('ICU', 'ICU', 6), ('ER', 'Emergency', 1), ('GA', 'General Ward A', 2), ('SA', 'Surgery A', 3), ('PED', 'Pediatrics', 4), ('MAT', 'Maternity', 4)) AS w(prefix, ward, floor)
 CROSS JOIN generate_series(1, 8) AS n
 ON CONFLICT (number) DO NOTHING;
+
+-- Tiny read used by the daily keep-alive ping (api/keepalive.js + GitHub Action)
+-- so the free Supabase project is never paused for inactivity.
+CREATE OR REPLACE FUNCTION public.keepalive()
+RETURNS json LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT json_build_object('ok', true, 'beds', (SELECT count(*) FROM public.beds), 'at', now())
+$$;
+REVOKE ALL ON FUNCTION public.keepalive() FROM public;
+GRANT EXECUTE ON FUNCTION public.keepalive() TO anon, authenticated;

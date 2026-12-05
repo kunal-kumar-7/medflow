@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MedFlow">
+  <defs>
+    <linearGradient id="mf-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFD966"/>
+      <stop offset="0.55" stop-color="#F5C02E"/>
+      <stop offset="1" stop-color="#D99A0B"/>
+    </linearGradient>
+    <linearGradient id="mf-shine" x1="32" y1="2" x2="32" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- squircle -->
+  <path d="M32 2C52 2 62 12 62 32S52 62 32 62 2 52 2 32 12 2 32 2Z" fill="url(#mf-bg)"/>
+  <path d="M32 2C52 2 62 12 62 32H2C2 12 12 2 32 2Z" fill="url(#mf-shine)" opacity="0.6"/>
+  <!-- heartbeat that spells M, ending in a pulse -->
+  <path d="M11 37H18.5L23.5 20.5L32 41.5L40.5 20.5L45.5 37H49" fill="none" stroke="#14110A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="53.2" cy="37" r="3.2" fill="#14110A"/>
+</svg>

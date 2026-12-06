@@ -9,6 +9,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sidebar } from "./components/Sidebar";
 import { SoundToggle } from "./components/SoundToggle";
+import { AIAssistant } from "./components/AIAssistant";
 import { Loader2 } from "lucide-react";
 import { lazy, Suspense } from "react";
 
@@ -68,6 +69,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => (
         </PageTransition>
       </div>
     </main>
+    <AIAssistant />
   </div>
 );
 

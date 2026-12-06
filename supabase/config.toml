@@ -1,1 +1,5 @@
 project_id = "hqgxmwlcupytphokbwjq"
+
+# The function verifies the caller's JWT itself (and serves a public GET health check).
+[functions.ai-assistant]
+verify_jwt = false
